@@ -4,7 +4,7 @@
   "description": "A webpack plugin to process generated assets with PostCSS pipeline",
   "main": "index.js",
   "scripts": {
-    "test": "node --test test/*.js",
+    "test": "node --test test/*.js && tsc -p test/types",
     "example": "cd ./examples && webpack"
   },
   "keywords": [
@@ -33,10 +33,12 @@
     "webpack": "^5"
   },
   "devDependencies": {
+    "@types/node": "^22.20.8",
     "css-loader": "^7.1.5",
     "mini-css-extract-plugin": "^2.10.2",
     "postcss": "^8.5.35",
     "postcss-csso": "^6.0.1",
+    "typescript": "~5.9.3",
     "webpack": "^5.114.4",
     "webpack-cli": "^8.0.0"
   }
