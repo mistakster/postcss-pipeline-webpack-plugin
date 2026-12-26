@@ -1,3 +1,5 @@
-const postcss = require('postcss');
+module.exports = () => ({
+  postcssPlugin: 'postcss-null-plugin'
+});
 
-module.exports = postcss.plugin('postcss-null-plugin', () => root => Promise.resolve(root));
+module.exports.postcss = true;

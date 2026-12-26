@@ -1,4 +1,5 @@
-const criticalSplit = require('postcss-critical-split');
+const { describe, it } = require('node:test');
+const splitPlugin = require('./helpers/postcss-split-plugin');
 const csso = require('postcss-csso');
 const postcss = require('postcss');
 const PostCssPipelineWebpackPlugin = require('../lib/postcss-pipeline-webpack-plugin');
@@ -185,8 +186,8 @@ describe('PostCss Pipeline Webpack Plugin', function () {
         const plugin = new PostCssPipelineWebpackPlugin({
           suffix: 'critical',
           processor: postcss([
-            criticalSplit({
-              output: criticalSplit.output_types.CRITICAL_CSS
+            splitPlugin({
+              output: 'critical'
             })
           ])
         });

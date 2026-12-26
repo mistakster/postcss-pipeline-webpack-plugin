@@ -1,6 +1,6 @@
 # postcss-pipeline-webpack-plugin
 
-[![Build Status](https://travis-ci.org/mistakster/postcss-pipeline-webpack-plugin.svg?branch=master)](https://travis-ci.org/mistakster/postcss-pipeline-webpack-plugin)
+[![Tests](https://github.com/mistakster/postcss-pipeline-webpack-plugin/actions/workflows/tests.yml/badge.svg)](https://github.com/mistakster/postcss-pipeline-webpack-plugin/actions/workflows/tests.yml)
 
 A [webpack] plugin to process generated assets with [PostCSS] pipeline.
 

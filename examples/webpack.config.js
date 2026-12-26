@@ -2,7 +2,7 @@ const path = require('path');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const PostCssPipelineWebpackPlugin = require('../lib/postcss-pipeline-webpack-plugin');
 const postcss = require('postcss');
-const criticalSplit = require('postcss-critical-split');
+const splitPlugin = require('../test/helpers/postcss-split-plugin');
 const csso = require('postcss-csso');
 
 module.exports = {
@@ -39,8 +39,8 @@ module.exports = {
         return css === 'styles.css';
       },
       processor: postcss([
-        criticalSplit({
-          output: criticalSplit.output_types.CRITICAL_CSS
+        splitPlugin({
+          output: 'critical'
         })
       ]),
       suffix: 'critical'
@@ -53,8 +53,8 @@ module.exports = {
         return css === 'styles.css';
       },
       processor: postcss([
-        criticalSplit({
-          output: criticalSplit.output_types.REST_CSS
+        splitPlugin({
+          output: 'rest'
         })
       ]),
       suffix: 'rest'

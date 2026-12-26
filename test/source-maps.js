@@ -1,21 +1,27 @@
+const { describe, it } = require('node:test');
 const assert = require('assert');
 const path = require('path');
-const MemoryFS = require('memory-fs');
+const fsModule = require('fs');
+const os = require('os');
 const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const postcss = require('postcss');
 const nullPlugin = require('./helpers/postcss-null-plugin');
 const PostCssPipelineWebpackPlugin = require('../lib/postcss-pipeline-webpack-plugin');
-const criticalSplit = require('postcss-critical-split');
+const splitPlugin = require('./helpers/postcss-split-plugin');
 const csso = require('postcss-csso');
 
-const destPath = path.resolve('./dest/');
+let destPath;
 
 function runner(config) {
-  const fs = new MemoryFS();
-  const compiler = webpack(config);
+  const fs = Object.assign({}, fsModule);
 
-  compiler.outputFileSystem = fs;
+  // every build gets its own empty output directory
+  destPath = fsModule.mkdtempSync(path.join(os.tmpdir(), 'pipeline-'));
+
+  const compiler = webpack(Object.assign({}, config, {
+    output: Object.assign({}, config.output, { path: destPath })
+  }));
 
   return new Promise((resolve, reject) => {
     compiler.run((err, stats) => {
@@ -44,7 +50,6 @@ const baseConfig = {
   entry: './test/fixtures/main.css',
 
   output: {
-    path: destPath,
     filename: '[name].js'
   },
 
@@ -85,9 +90,7 @@ function readMap(fs, filename) {
 }
 
 describe('Source map integration test', function () {
-  this.timeout(5000);
-
-  it('should generate expected files', function () {
+  it('should generate expected files', { timeout: 5000 }, function () {
     return runner(baseConfig)
       .then(fs => {
         const files = fs.readdirSync(destPath);
@@ -107,7 +110,7 @@ describe('Source map integration test', function () {
       });
   });
 
-  it('should generate expected files after a pipeline', function () {
+  it('should generate expected files after a pipeline', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         processor: postcss([nullPlugin]),
@@ -152,13 +155,13 @@ describe('Source map integration test', function () {
       });
   });
 
-  it('should pass generated map files to the plugin', function () {
+  it('should pass generated map files to the plugin', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
         processor: postcss([
-          criticalSplit({
-            output: criticalSplit.output_types.CRITICAL_CSS
+          splitPlugin({
+            output: 'critical'
           })
         ])
       }),
@@ -231,13 +234,13 @@ describe('Source map integration test', function () {
       );
   });
 
-  it('should deal with inline maps', function () {
+  it('should deal with inline maps', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
         processor: postcss([
-          criticalSplit({
-            output: criticalSplit.output_types.CRITICAL_CSS
+          splitPlugin({
+            output: 'critical'
           })
         ])
       }),

@@ -8,4 +8,4 @@ test
 examples
 
 # CI Configuration
-.travis.yml
+.github
