@@ -52,4 +52,18 @@ describe('Split plugin helper', () => {
     );
     assert.equal(await split(nested, 'rest'), '@media (min-width: 1px) {\n  a {\n    color: red;\n  }\n}\n');
   });
+
+  it('should move the whole block with a critical marker directly inside an at-rule', async () => {
+    const css = '@supports (display: grid) {\n  /* critical */\n  @media print {\n    a {\n      color: red;\n    }\n  }\n}';
+
+    assert.equal(await split(css, 'critical'), css.replace('  /* critical */\n', ''));
+    assert.equal(await split(css, 'rest'), '');
+  });
+
+  it('should ignore a critical marker outside of any block', async () => {
+    const css = '@import "a.css";\n/* critical */\np {\n  top: 0;\n}';
+
+    assert.equal(await split(css, 'critical'), '');
+    assert.equal(await split(css, 'rest'), '@import "a.css";\np {\n  top: 0;\n}');
+  });
 });

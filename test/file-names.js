@@ -74,8 +74,8 @@ function buildConfig(plugins, options) {
   }, options);
 }
 
-describe('File name integration test', { timeout: 5000 }, function () {
-  it('should use transformName function to generate new names', function () {
+describe('File name integration test', function () {
+  it('should use transformName function to generate new names', { timeout: 5000 }, function () {
     const config = buildConfig([
       new MiniCssExtractPlugin({
         filename: '[name]-[chunkhash].css'
@@ -105,7 +105,7 @@ describe('File name integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should use prefix for the file names', function () {
+  it('should use prefix for the file names', { timeout: 5000 }, function () {
     const config = buildConfig([
       new MiniCssExtractPlugin({
         filename: '[name].[chunkhash].css'
@@ -136,7 +136,7 @@ describe('File name integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should use both prefix and suffix for the file names', function () {
+  it('should use both prefix and suffix for the file names', { timeout: 5000 }, function () {
     const config = buildConfig([
       new MiniCssExtractPlugin({
         filename: '[name].[chunkhash].css'
@@ -167,7 +167,7 @@ describe('File name integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should generate expected files for the template without query params', function () {
+  it('should generate expected files for the template without query params', { timeout: 5000 }, function () {
     const config = buildConfig([
       new MiniCssExtractPlugin({
         filename: '[name].[chunkhash].css'
@@ -196,7 +196,7 @@ describe('File name integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should generate expected files for the template with query params', function () {
+  it('should generate expected files for the template with query params', { timeout: 5000 }, function () {
     const config = buildConfig([
       new MiniCssExtractPlugin({
         filename: '[name].css?[chunkhash]'

@@ -18,7 +18,11 @@ module.exports = ({ output }) => ({
         active = node.text === 'critical:start';
         markers.push(node);
       } else if (node.type === 'comment' && node.text === 'critical') {
-        node.parent.each(child => critical.add(child));
+        if (node.parent.type !== 'root') {
+          node.parent.walk(child => {
+            critical.add(child);
+          });
+        }
         markers.push(node);
       } else if (active && !node.nodes) {
         critical.add(node);

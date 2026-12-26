@@ -89,8 +89,8 @@ function readMap(fs, filename) {
   );
 }
 
-describe('Source map integration test', { timeout: 5000 }, function () {
-  it('should generate expected files', function () {
+describe('Source map integration test', function () {
+  it('should generate expected files', { timeout: 5000 }, function () {
     return runner(baseConfig)
       .then(fs => {
         const files = fs.readdirSync(destPath);
@@ -110,7 +110,7 @@ describe('Source map integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should generate expected files after a pipeline', function () {
+  it('should generate expected files after a pipeline', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         processor: postcss([nullPlugin]),
@@ -155,7 +155,7 @@ describe('Source map integration test', { timeout: 5000 }, function () {
       });
   });
 
-  it('should pass generated map files to the plugin', function () {
+  it('should pass generated map files to the plugin', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
@@ -234,7 +234,7 @@ describe('Source map integration test', { timeout: 5000 }, function () {
       );
   });
 
-  it('should deal with inline maps', function () {
+  it('should deal with inline maps', { timeout: 5000 }, function () {
     const config = buildConfig([
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
