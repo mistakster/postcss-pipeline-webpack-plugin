@@ -181,7 +181,7 @@ See also the [example](./examples/webpack.config.js), which splits critical styl
 
 ## Change log
 
-### 6.1.1
+### 6.1.2
 
 - *[fix]* file names follow changes of the PostCSS pipeline, when `[contenthash]` and `realContentHash` are used
 
