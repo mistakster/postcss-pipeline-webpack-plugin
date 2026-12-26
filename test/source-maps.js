@@ -1,6 +1,8 @@
+const { describe, it } = require('node:test');
 const assert = require('assert');
 const path = require('path');
-const MemoryFS = require('memory-fs');
+const fsModule = require('fs');
+const os = require('os');
 const webpack = require('webpack');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const postcss = require('postcss');
@@ -9,13 +11,17 @@ const PostCssPipelineWebpackPlugin = require('../lib/postcss-pipeline-webpack-pl
 const criticalSplit = require('postcss-critical-split');
 const csso = require('postcss-csso');
 
-const destPath = path.resolve('./dest/');
+let destPath;
 
 function runner(config) {
-  const fs = new MemoryFS();
-  const compiler = webpack(config);
+  const fs = Object.assign({}, fsModule);
 
-  compiler.outputFileSystem = fs;
+  // every build gets its own empty output directory
+  destPath = fsModule.mkdtempSync(path.join(os.tmpdir(), 'pipeline-'));
+
+  const compiler = webpack(Object.assign({}, config, {
+    output: Object.assign({}, config.output, { path: destPath })
+  }));
 
   return new Promise((resolve, reject) => {
     compiler.run((err, stats) => {
@@ -44,7 +50,6 @@ const baseConfig = {
   entry: './test/fixtures/main.css',
 
   output: {
-    path: destPath,
     filename: '[name].js'
   },
 
@@ -84,9 +89,7 @@ function readMap(fs, filename) {
   );
 }
 
-describe('Source map integration test', function () {
-  this.timeout(5000);
-
+describe('Source map integration test', { timeout: 5000 }, function () {
   it('should generate expected files', function () {
     return runner(baseConfig)
       .then(fs => {

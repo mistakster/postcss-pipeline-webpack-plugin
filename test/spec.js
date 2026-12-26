@@ -1,3 +1,4 @@
+const { describe, it } = require('node:test');
 const criticalSplit = require('postcss-critical-split');
 const csso = require('postcss-csso');
 const postcss = require('postcss');
