@@ -8,7 +8,7 @@ const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const postcss = require('postcss');
 const nullPlugin = require('./helpers/postcss-null-plugin');
 const PostCssPipelineWebpackPlugin = require('../lib/postcss-pipeline-webpack-plugin');
-const criticalSplit = require('postcss-critical-split');
+const splitPlugin = require('./helpers/postcss-split-plugin');
 const csso = require('postcss-csso');
 
 let destPath;
@@ -160,8 +160,8 @@ describe('Source map integration test', { timeout: 5000 }, function () {
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
         processor: postcss([
-          criticalSplit({
-            output: criticalSplit.output_types.CRITICAL_CSS
+          splitPlugin({
+            output: 'critical'
           })
         ])
       }),
@@ -239,8 +239,8 @@ describe('Source map integration test', { timeout: 5000 }, function () {
       new PostCssPipelineWebpackPlugin({
         suffix: 'critical',
         processor: postcss([
-          criticalSplit({
-            output: criticalSplit.output_types.CRITICAL_CSS
+          splitPlugin({
+            output: 'critical'
           })
         ])
       }),
