@@ -92,7 +92,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(files.length, 3);
         assert(files.some(file => /^main-[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
-        assert(files.some(file => /^critical-main-[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
+        assert(files.some(file => /^critical-main-[0-9a-f]{20}\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
 
         return fs;
       })
@@ -101,7 +101,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(assets.length, 3);
         assert(assets.some(a => /^main-[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
-        assert(assets.some(a => /^critical-main-[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
+        assert(assets.some(a => /^critical-main-[0-9a-f]{20}\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
       });
   });
 
@@ -123,7 +123,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(files.length, 3);
         assert(files.some(file => /^main\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
-        assert(files.some(file => /^prefix\.main\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
+        assert(files.some(file => /^prefix\.main\.[0-9a-f]{20}\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
 
         return fs;
       })
@@ -132,7 +132,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(assets.length, 3);
         assert(assets.some(a => /^main\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
-        assert(assets.some(a => /^prefix\.main\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
+        assert(assets.some(a => /^prefix\.main\.[0-9a-f]{20}\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
       });
   });
 
@@ -154,7 +154,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(files.length, 3);
         assert(files.some(file => /^main\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
-        assert(files.some(file => /^prefix\.main\.[0-9a-f]{20}\.suffix\.css$/.test(file)), 'Generated styles is missing');
+        assert(files.some(file => /^prefix\.main\.[0-9a-f]{20}\.suffix\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
 
         return fs;
       })
@@ -163,7 +163,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(assets.length, 3);
         assert(assets.some(a => /^main\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
-        assert(assets.some(a => /^prefix\.main\.[0-9a-f]{20}\.suffix\.css$/.test(a)), 'Generated styles is missing');
+        assert(assets.some(a => /^prefix\.main\.[0-9a-f]{20}\.suffix\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
       });
   });
 
@@ -183,7 +183,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(files.length, 3);
         assert(files.some(file => /^main\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
-        assert(files.some(file => /^main\.[0-9a-f]{20}\.processed.css$/.test(file)), 'Generated styles is missing');
+        assert(files.some(file => /^main\.[0-9a-f]{20}\.processed\.[0-9a-f]{20}\.css$/.test(file)), 'Generated styles is missing');
 
         return fs;
       })
@@ -192,7 +192,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(assets.length, 3);
         assert(assets.some(a => /^main\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
-        assert(assets.some(a => /^main\.[0-9a-f]{20}\.processed.css$/.test(a)), 'Generated styles is missing');
+        assert(assets.some(a => /^main\.[0-9a-f]{20}\.processed\.[0-9a-f]{20}\.css$/.test(a)), 'Generated styles is missing');
       });
   });
 
@@ -221,7 +221,7 @@ describe('File name integration test', function () {
 
         assert.strictEqual(assets.length, 3);
         assert(assets.some(a => /^main\.css\?[0-9a-f]{20}$/.test(a)), 'Generated styles is missing');
-        assert(assets.some(a => /^main\.processed.css\?[0-9a-f]{20}$/.test(a)), 'Generated styles is missing');
+        assert(assets.some(a => /^main\.processed\.css\?[0-9a-f]{20}\.[0-9a-f]{20}$/.test(a)), 'Generated styles is missing');
       });
   });
 });

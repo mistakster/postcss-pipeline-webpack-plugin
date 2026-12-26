@@ -93,12 +93,34 @@ module.exports = {
   Node.js API, check `stats.hasErrors()`.
 - A new file is not added to the files of the entry point, so tools like `html-webpack-plugin`
   don’t include it automatically.
-- A new file name keeps the content hash of the original file, so you can derive one name from
-  the other. With `[contenthash]` and `optimization.realContentHash` (on by default in production),
-  webpack computes that hash from both files: changing the pipeline renames both of them.
-- In other setups (`[chunkhash]`, `[fullhash]`, `realContentHash: false`, or hashes shorter than
-  6 characters) changing only the PostCSS pipeline changes the content but not the name, so take
-  care with long-term caching.
+
+## Hashed file names
+
+When the name of the original file has a webpack hash (`[contenthash]`, `[chunkhash]`
+or `[fullhash]`), the new file gets a second hash made from its own content:
+
+```text
+main.99bd17c5.css                      original
+main.99bd17c5.processed.535a89b6.css   processed
+```
+
+- The first hash is the same in both names, so you can tell which files belong together.
+- The second one changes whenever the processed content changes, which makes long-term
+  caching safe.
+- You can’t derive the second name from the first one. Read the names from webpack’s stats
+  or a manifest. Don’t search the output folder if it keeps files of earlier builds.
+- With `transformName`, the hash is added to the name your function returns.
+- When the hash is in the query, as in `[name].css?[contenthash]`, the new one is added there
+  too: `main.processed.css?99bd17c5.535a89b6`.
+- The `predicate` of the next pipeline receives names without the added hash.
+- Names without a hash don’t change: `styles.css` gives `styles.processed.css`.
+
+A file processed in place (no `suffix` and `prefix`) keeps the name webpack gave it, because
+webpack’s runtime relies on it. Its name follows the pipeline only with `[contenthash]` and
+`optimization.realContentHash` (on by default in production).
+
+With `realContentHash: false`, a minimizer which runs after this plugin can change the content
+of a new file without changing its name.
 
 ## Advanced techniques
 
@@ -180,6 +202,17 @@ As you can see, webpack generates artifacts in **one pass**.
 See also the [example](./examples/webpack.config.js), which splits critical styles.
 
 ## Change log
+
+### 7.0.0
+
+- *[breaking]* a new file made from a file with a hash in its name gets an extra hash of its own content
+- *[breaking]* the original file is no longer renamed when only the pipeline changes
+
+#### Migrating from 6.x
+
+Only hashed file names are affected. If something builds the name of a processed file from the
+original one (for example by replacing `.css` with `.processed.css`), read the name from
+webpack’s stats or a manifest instead.
 
 ### 6.1.2
 
