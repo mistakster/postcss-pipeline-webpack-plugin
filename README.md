@@ -93,8 +93,12 @@ module.exports = {
   Node.js API, check `stats.hasErrors()`.
 - A new file is not added to the files of the entry point, so tools like `html-webpack-plugin`
   don’t include it automatically.
-- A new file name keeps the content hash of the original file. Changing only the PostCSS pipeline
-  changes the content but not the name, so take care with long-term caching.
+- A new file name keeps the content hash of the original file, so you can derive one name from
+  the other. With `[contenthash]` and `optimization.realContentHash` (on by default in production),
+  webpack computes that hash from both files: changing the pipeline renames both of them.
+- In other setups (`[chunkhash]`, `[fullhash]`, `realContentHash: false`, or hashes shorter than
+  6 characters) changing only the PostCSS pipeline changes the content but not the name, so take
+  care with long-term caching.
 
 ## Advanced techniques
 
@@ -176,6 +180,10 @@ As you can see, webpack generates artifacts in **one pass**.
 See also the [example](./examples/webpack.config.js), which splits critical styles.
 
 ## Change log
+
+### 6.1.1
+
+- *[fix]* file names follow changes of the PostCSS pipeline, when `[contenthash]` and `realContentHash` are used
 
 ### 6.1.0
 
