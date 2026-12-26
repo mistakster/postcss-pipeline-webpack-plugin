@@ -26,10 +26,11 @@
   },
   "license": "ISC",
   "engines": {
-    "node": ">=10",
+    "node": ">=22",
     "npm": ">=3"
   },
   "peerDependencies": {
+    "postcss": "^8",
     "webpack": "^5"
   },
   "devDependencies": {

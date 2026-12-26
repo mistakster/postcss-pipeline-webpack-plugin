@@ -18,13 +18,13 @@ npm install --save postcss-pipeline-webpack-plugin
 
 ## Compatibility
 
-It requires webpack 5.x to work.
+It requires webpack 5.x, PostCSS 8.x and Node.js 22 or later.
 
 For webpack 4.x use [postcss-pipeline-webpack-plugin@5] package.
 
 For webpack 3.x use [postcss-pipeline-webpack-plugin@3] package.
 
-The plugin is tested with PostCSS 8. You pass in your own processor, so older versions may work as well.
+For older versions of PostCSS or Node.js use [postcss-pipeline-webpack-plugin@6] package.
 
 TypeScript typings are included. They use the types from your installed `postcss` and `webpack`.
 
@@ -207,10 +207,14 @@ See also the [example](./examples/webpack.config.js), which splits critical styl
 
 - *[breaking]* a new file made from a file with a hash in its name gets an extra hash of its own content
 - *[breaking]* the original file is no longer renamed when only the pipeline changes
+- *[breaking]* Node.js 22 or later is required
+- *[breaking]* only PostCSS 8 is supported
 
 #### Migrating from 6.x
 
-Only hashed file names are affected. If something builds the name of a processed file from the
+Install PostCSS 8 (`npm install --save-dev postcss@8`) and use Node.js 22 or later.
+
+The naming change affects only hashed file names. If something builds the name of a processed file from the
 original one (for example by replacing `.css` with `.processed.css`), read the name from
 webpack’s stats or a manifest instead.
 
@@ -331,5 +335,6 @@ ISC
 [PostCSS]: https://github.com/postcss/postcss
 [webpack]: https://webpack.js.org
 [csso]: https://github.com/css/csso
+[postcss-pipeline-webpack-plugin@6]: https://www.npmjs.com/package/postcss-pipeline-webpack-plugin/v/6.1.2
 [postcss-pipeline-webpack-plugin@5]: https://www.npmjs.com/package/postcss-pipeline-webpack-plugin/v/5.1.2
 [postcss-pipeline-webpack-plugin@3]: https://www.npmjs.com/package/postcss-pipeline-webpack-plugin/v/3.1.0
