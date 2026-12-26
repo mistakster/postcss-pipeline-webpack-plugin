@@ -24,7 +24,9 @@ For webpack 4.x use [postcss-pipeline-webpack-plugin@5] package.
 
 For webpack 3.x use [postcss-pipeline-webpack-plugin@3] package.
 
-The plugin is compatible with PostCSS 6.x, 7.x and 8.x branches.
+The plugin is tested with PostCSS 8. You pass in your own processor, so older versions may work as well.
+
+TypeScript typings are included. They use the types from your installed `postcss` and `webpack`.
 
 ## Usage
 
@@ -84,40 +86,51 @@ module.exports = {
 };
 ```
 
+## Behaviour to know about
+
+- Warnings from PostCSS plugins are reported as webpack warnings.
+- A failing pipeline is reported as a webpack compilation error. If you run webpack through its
+  Node.js API, check `stats.hasErrors()`.
+- A new file is not added to the files of the entry point, so tools like `html-webpack-plugin`
+  don’t include it automatically.
+- A new file name keeps the content hash of the original file. Changing only the PostCSS pipeline
+  changes the content but not the name, so take care with long-term caching.
+
 ## Advanced techniques
 
-For example, you may want to process your styles with [postcss-critical-css] plugin.
-It generates an additional file, which contains only styles between start- and stop-tags.
-You can’t use the optimization of generated styles before the plugin because minification removes all comments.
-So, you have to minify “all” and “critical” parts separately.
-
-It’s pretty easy with **postcss-pipeline-webpack-plugin**. You can provide as many PostCSS pipelines as you need.
-
-For the task, we need to set up two pipelines with one plugin in each other:
-
-* postcss-critical-split
-* postcss-csso
+You can provide as many PostCSS pipelines as you need, and each one can process the files made by
+the previous ones. For example, let’s extract the print styles into a separate file and then minify
+both files:
 
 ```js
-const PostCssPipelineWebpackPlugin = require('postcss-pipeline-webpack-plugin');
-const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const postcss = require('postcss');
-const criticalSplit = require('postcss-critical-split');
 const csso = require('postcss-csso');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const PostCssPipelineWebpackPlugin = require('postcss-pipeline-webpack-plugin');
+
+// a tiny PostCSS plugin which keeps only `@media print` blocks
+const onlyPrint = {
+  postcssPlugin: 'only-print',
+  Once(root) {
+    root.each(node => {
+      if (!(node.type === 'atrule' && node.name === 'media' && node.params === 'print')) {
+        node.remove();
+      }
+    });
+  }
+};
 
 module.exports = {
   // ...
+  // webpack writes .map files only when source maps are enabled
+  devtool: 'source-map',
   plugins: [
     new MiniCssExtractPlugin({
       filename: 'styles.css'
     }),
     new PostCssPipelineWebpackPlugin({
-      suffix: 'critical',
-      processor: postcss([
-        criticalSplit({
-          output: criticalSplit.output_types.CRITICAL_CSS
-        })
-      ])
+      suffix: 'print',
+      processor: postcss([onlyPrint])
     }),
     new PostCssPipelineWebpackPlugin({
       suffix: 'min',
@@ -140,29 +153,36 @@ module.exports = {
 styles.css
 ```
 
-2) PostCSS generates critical CSS into `styles.critical.css`. So, you get two files:
+2) PostCSS puts the print styles into `styles.print.css`. So, you get two files:
 
 ```text
 styles.css
-styles.critical.css
+styles.print.css
 ```
 
-3) PostCSS optimize both files with [csso] and create relevant SourceMaps for them:
+3) PostCSS optimizes both files with [csso] and creates source maps for them:
 
 ```text
 styles.css
-styles.critical.css
+styles.print.css
 styles.min.css
 styles.min.css.map
-styles.critical.min.css
-styles.critical.min.css.map
+styles.print.min.css
+styles.print.min.css.map
 ```
 
 As you can see, webpack generates artifacts in **one pass**.
 
-See full [webpack.config.js](./examples/webpack.config.js) for more details.
+See also the [example](./examples/webpack.config.js), which splits critical styles.
 
 ## Change log
+
+### 6.1.0
+
+- *[fix]* PostCSS warnings are reported to webpack
+- *[fix]* a failing pipeline is reported as a compilation error instead of aborting the run
+- *[fix]* file names keep forward slashes on Windows
+- *[feature]* added TypeScript typings
 
 ### 6.0.0
 
@@ -269,7 +289,6 @@ ISC
 
 [PostCSS]: https://github.com/postcss/postcss
 [webpack]: https://webpack.js.org
-[postcss-critical-css]: https://medium.com/@nocreativity/manage-your-critical-css-with-this-postcss-plugin-6be1ca226c06#.abnvj11p7
 [csso]: https://github.com/css/csso
 [postcss-pipeline-webpack-plugin@5]: https://www.npmjs.com/package/postcss-pipeline-webpack-plugin/v/5.1.2
 [postcss-pipeline-webpack-plugin@3]: https://www.npmjs.com/package/postcss-pipeline-webpack-plugin/v/3.1.0
