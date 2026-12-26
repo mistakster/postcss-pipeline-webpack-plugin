@@ -30,7 +30,7 @@ const mark = text => postcss([{
 }]);
 
 function build(pipelines, { filename = '[name].[contenthash:8].css', entry = './index.js', ...extra } = {}) {
-  const dir = fs.mkdtempSync(path.join(root, 'dist-'));
+  const dir = extra.output ? extra.output.path : fs.mkdtempSync(path.join(root, 'dist-'));
   const compiler = webpack({
     mode: 'production',
     devtool: false,
@@ -57,56 +57,93 @@ function build(pipelines, { filename = '[name].[contenthash:8].css', entry = './
       const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
       const runtime = files.filter(name => name.endsWith('.js')).map(read).join('\n');
 
-      resolve({ css, read, runtime });
+      const assets = stats.toJson({ all: false, assets: true }).assets
+        .map(asset => asset.name).filter(name => name.includes('.css')).sort();
+
+      resolve({ css, read, runtime, assets });
     });
   });
 }
 
-// returns the only hash shared by the files, which must be named after the given templates
-function sharedHash(names, ...templates) {
-  const hashes = templates.map(template => {
-    const pattern = new RegExp(`^${template.replace(/\./g, '\\.').replace('#', '([0-9a-f]{8})')}$`);
-    const found = names.filter(name => pattern.test(name));
-    assert.equal(found.length, 1, `${template} in ${names.join(', ')}`);
-    return found[0].match(pattern)[1];
-  });
+const HASH = '([0-9a-f]{8})';
 
-  assert.equal(new Set(hashes).size, 1, `different hashes: ${names.join(', ')}`);
+// finds the only file named after the template, where `#` stands for a hash
+function match(names, template) {
+  const pattern = new RegExp(`^${template.replace(/[.?]/g, '\\$&').replace(/#/g, HASH)}$`);
+  const found = names.filter(name => pattern.test(name));
+  assert.equal(found.length, 1, `${template} in ${names.join(', ')}`);
 
-  return hashes[0];
+  return found[0].match(pattern).slice(1);
 }
 
 // the runtime keeps a hash of every lazy CSS file to build its URL
 const assertLoadable = (runtime, hash) => assert.ok(runtime.includes(hash), `runtime doesn't know ${hash}`);
 
-const ID = '[0-9]+';
-const lazy = (names, ...suffixes) => {
-  const id = names[0].match(new RegExp(`^${ID}`))[0];
-  return sharedHash(names, ...suffixes.map(suffix => `${id}.#${suffix}.css`));
-};
+// the chunk id which starts the names of the lazy CSS files
+const chunk = names => names[0].match(/^[0-9]+/)[0];
+
+// checks the original and the new file, and returns their hashes
+function pair(names, suffix = 'processed') {
+  const id = chunk(names);
+  const [original] = match(names, `${id}.#.css`);
+  const [shared, content] = match(names, `${id}.#.${suffix}.#.css`);
+  assert.equal(shared, original, `files are not paired: ${names.join(', ')}`);
+
+  return { original, content };
+}
 
 describe('Content hash of processed files', { timeout: 60000 }, () => {
-  it('should follow the pipeline and keep the files paired', async () => {
-    const run = async text => {
-      const { css, runtime } = await build([{ processor: mark(text) }]);
-      const hash = lazy(css, '', '.processed');
-      assertLoadable(runtime, hash);
-      return hash;
-    };
+  const kinds = ['contenthash', 'chunkhash', 'fullhash'];
 
-    const blue = await run('blue');
+  [true, false].forEach(realContentHash => {
+    kinds.forEach(kind => {
+      const options = { filename: `[name].[${kind}:8].css`, optimization: { realContentHash } };
 
-    assert.notEqual(await run('green'), blue);
-    assert.equal(await run('blue'), blue);
+      it(`should follow the pipeline with [${kind}], realContentHash: ${realContentHash}`, async () => {
+        const run = async text => {
+          const { css, runtime } = await build([{ processor: mark(text) }], options);
+          const hashes = pair(css);
+          assertLoadable(runtime, hashes.original);
+          return hashes;
+        };
+
+        const blue = await run('blue');
+        const green = await run('green');
+
+        assert.notEqual(green.content, blue.content);
+        // the untouched file keeps its name
+        assert.equal(green.original, blue.original);
+        assert.deepEqual(await run('blue'), blue);
+      });
+    });
   });
 
-  it('should share one hash through a chain of pipelines', async () => {
+  it('should keep one added hash through a chain of pipelines', async () => {
     const run = async text => {
       const { css } = await build([
         { processor: mark('first'), suffix: 'critical' },
         { processor: mark(text), suffix: 'min', predicate: name => /critical\.css$/.test(name) }
       ]);
-      return lazy(css, '', '.critical', '.critical.min');
+      assert.equal(css.length, 3, css.join(', '));
+      const last = pair(css, 'critical.min');
+      assert.equal(pair(css, 'critical').original, last.original);
+      return last.content;
+    };
+
+    assert.notEqual(await run('blue'), await run('green'));
+  });
+
+  it('should keep the added hash up to date in a file processed again in place', async () => {
+    const run = async text => {
+      const { css } = await build(
+        [
+          { processor: mark('first') },
+          { processor: mark(text), suffix: null, predicate: name => name.includes('processed') }
+        ],
+        { optimization: { realContentHash: false } }
+      );
+      assert.equal(css.length, 2, css.join(', '));
+      return pair(css).content;
     };
 
     assert.notEqual(await run('blue'), await run('green'));
@@ -115,13 +152,22 @@ describe('Content hash of processed files', { timeout: 60000 }, () => {
   it('should keep a file processed in place loadable', async () => {
     const run = async text => {
       const { css, read, runtime } = await build([{ processor: mark(text), suffix: null }]);
-      const hash = lazy(css, '');
+      const [hash] = match(css, `${chunk(css)}.#.css`);
       assertLoadable(runtime, hash);
       assert.match(read(css[0]), new RegExp(text));
       return hash;
     };
 
     assert.notEqual(await run('blue'), await run('green'));
+  });
+
+  it('should not rename a file of webpack processed in place', async () => {
+    const { css, runtime } = await build(
+      [{ processor: mark('blue'), suffix: null }],
+      { optimization: { realContentHash: false } }
+    );
+
+    assertLoadable(runtime, match(css, `${chunk(css)}.#.css`)[0]);
   });
 
   ['derived first', 'in place first'].forEach(order => {
@@ -132,7 +178,7 @@ describe('Content hash of processed files', { timeout: 60000 }, () => {
       ];
       const { css, runtime } = await build(order === 'derived first' ? pipelines : pipelines.reverse());
 
-      assertLoadable(runtime, lazy(css, '', '.critical'));
+      assertLoadable(runtime, pair(css, 'critical').original);
     });
   });
 
@@ -147,37 +193,95 @@ describe('Content hash of processed files', { timeout: 60000 }, () => {
     });
   });
 
-  it('should not fail when a fixed name is used for several files', async () => {
+  it('should name the source map in the comment after the new file without a devtool', async () => {
+    const { css, read } = await build([{ processor: mark('blue'), map: { inline: false } }]);
+    const name = css.find(file => file.includes('processed'));
+
+    assert.match(read(name), new RegExp(`sourceMappingURL=${name.replace(/\./g, '\\.')}\\.map`));
+  });
+
+  it('should add the hash to a custom name', async () => {
+    const { css } = await build([{ processor: mark('blue'), transformName: name => 'critical-' + name }]);
+    const id = css.find(name => !name.startsWith('critical')).split('.')[0];
+
+    match(css, `critical-${id}.#.#.css`);
+  });
+
+  it('should give every file its own name when a fixed one is requested', async () => {
     const { css } = await build(
       [{ processor: mark('blue'), transformName: () => 'all.css' }],
       { entry: { one: './one.css', two: './two.css' } }
     );
 
-    assert.equal(css.length, 3);
-    assert.ok(css.includes('all.css'));
+    assert.equal(css.filter(name => /^all\.[0-9a-f]{8}\.css$/.test(name)).length, 2, css.join(', '));
   });
 
-  it('should leave the original alone when the new name has no hash', async () => {
-    const run = async text => {
-      const { css } = await build(
-        [{ processor: mark(text), transformName: () => 'all.css' }],
-        { entry: { one: './one.css' } }
-      );
-      return css;
-    };
+  it('should leave names without a hash alone', async () => {
+    const { css } = await build([{ processor: mark('blue') }], { filename: 'main.css', entry: { main: './one.css' } });
 
-    assert.deepEqual(await run('blue'), await run('green'));
+    assert.deepEqual(css, ['main.css', 'main.processed.css']);
   });
 
-  [
-    ['realContentHash is off', { optimization: { realContentHash: false } }],
-    ['[chunkhash] is used', { filename: '[name].[chunkhash:8].css' }],
-    ['[fullhash] is used', { filename: '[name].[fullhash:8].css' }]
-  ].forEach(([title, options]) => {
-    it(`should keep the names paired when ${title}`, async () => {
-      const { css, runtime } = await build([{ processor: mark('blue') }], options);
+  it('should add the hash to the query when the original has it there', async () => {
+    const run = text => build([{ processor: mark(text) }], {
+      filename: '[name].css?[contenthash:8]',
+      entry: { main: './one.css' }
+    });
+    const blue = await run('blue');
+    const green = await run('green');
 
-      assertLoadable(runtime, lazy(css, '', '.processed'));
+    // the files on disk keep stable names
+    assert.deepEqual(blue.css, ['main.css', 'main.processed.css']);
+
+    const [original] = match(blue.assets, 'main.css?#');
+    assert.equal(match(blue.assets, 'main.processed.css?#.#')[0], original);
+    assert.notDeepEqual(green.assets, blue.assets);
+  });
+
+  it('should use the hash settings of webpack', async () => {
+    const run = hashSalt => build([{ processor: mark('blue') }], {
+      output: { path: fs.mkdtempSync(path.join(root, 'salt-')), hashSalt, publicPath: '' },
+      optimization: { realContentHash: false },
+      entry: { main: './one.css' }
+    });
+    const added = async salt => (await run(salt)).assets.find(name => name.includes('processed')).split('.')[3];
+
+    assert.notEqual(await added('one'), await added('two'));
+  });
+});
+
+describe('Content hash with the native CSS of webpack', { timeout: 60000 }, () => {
+  // the built-in minimizer drops comments, so the pipeline has to change a value
+  const paint = color => postcss([{
+    postcssPlugin: 'paint',
+    Declaration(declaration) {
+      if (declaration.value !== color) {
+        declaration.value = color;
+      }
+    }
+  }]);
+
+  [true, false].forEach(realContentHash => {
+    it(`should follow the pipeline, realContentHash: ${realContentHash}`, async () => {
+      const run = async color => {
+        const dir = fs.mkdtempSync(path.join(root, 'native-'));
+        const { css, runtime } = await build([{ processor: paint(color) }], {
+          experiments: { css: true },
+          module: {},
+          plugins: [new Plugin({ processor: paint(color) })],
+          output: { path: dir, publicPath: '', cssChunkFilename: '[name].[contenthash:8].css' },
+          optimization: { realContentHash }
+        });
+        const hashes = pair(css);
+        assertLoadable(runtime, hashes.original);
+        return hashes;
+      };
+
+      const blue = await run('blue');
+      const green = await run('green');
+
+      assert.notEqual(green.content, blue.content);
+      assert.equal(green.original, blue.original);
     });
   });
 });
